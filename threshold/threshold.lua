@@ -1,7 +1,7 @@
 --[[
-    Threshold v0.2.0
+    Threshold v0.2.1
 
-    Zone-line markers only: a row of small light-red shaded sphere dots along each zone transition
+    Zone-line markers only: a row of small shaded sphere dots along each zone transition
     in the current zone, hugging the terrain. No labels, signs, schedules
     or other extras.
 
@@ -15,6 +15,9 @@
         //th on|off     show / hide markers
         //th status     zone, line and dot counts, library version
         //th redraw     rebuild markers for the current zone
+        //th color      show current colour and choices
+        //th color <name|RRGGBB>
+                        set marker colour (saved, all clients)
         //th here       test ring + pillar at your feet (DLL check)
         //th help       this list
     (//threshold works in place of //th)
@@ -22,7 +25,7 @@
 
 _addon.name = 'threshold'
 _addon.author = 'Bruno'
-_addon.version = '0.2.0'
+_addon.version = '0.2.1'
 _addon.commands = {'threshold', 'th'}
 
 local wd = require('libs.worlddraw')
@@ -34,7 +37,92 @@ local DOT_SPACING = 0.6     -- yalms between dots
 local DOT_SIZE    = 0.13    -- round marker diameter
 local HOVER       = 0.35    -- dot centre height above ground
 local MAX_DOTS    = 500     -- per line
-local COLOR       = 0xFFFF5A5A  -- light red; dot.png adds sphere shading
+-- Marker colour: dot.png is greyscale, so the tint can be any colour.
+-- Presets plus custom RRGGBB hex via //th color; choice is saved in
+-- data/settings.txt, shared by every client (others pick it up within
+-- a few seconds, no reload needed).
+local COLOR_PRESETS = {
+    {name = 'red',    hex = 'FF5A5A'},
+    {name = 'orange', hex = 'FF9F43'},
+    {name = 'yellow', hex = 'FFE14D'},
+    {name = 'green',  hex = '5AFF7A'},
+    {name = 'cyan',   hex = '4DE8FF'},
+    {name = 'blue',   hex = '5A8CFF'},
+    {name = 'purple', hex = 'B45AFF'},
+    {name = 'pink',   hex = 'FF5AC8'},
+    {name = 'white',  hex = 'FFFFFF'},
+}
+local COLOR_ALIASES = {lightred = 'red', magenta = 'pink',
+    grey = 'BFBFBF', gray = 'BFBFBF'}
+local color_name = 'red'
+local color_hex = 'FF5A5A'
+local color_value = 0xFFFF5A5A
+
+local function parse_color(arg)
+    if not arg then return nil end
+    arg = arg:lower():gsub('^#', '')
+    for _, preset in ipairs(COLOR_PRESETS) do
+        if arg == preset.name then return preset.name, preset.hex end
+    end
+    local alias = COLOR_ALIASES[arg]
+    if alias then
+        if #alias == 6 then return arg, alias end
+        return parse_color(alias)
+    end
+    if arg:match('^%x%x%x%x%x%x$') then
+        return 'custom', arg:upper()
+    end
+    return nil
+end
+
+local function set_color(name, hex)
+    color_name, color_hex = name, hex
+    color_value = 0xFF000000 + tonumber(hex, 16)
+end
+
+local function settings_path()
+    return windower.addon_path .. 'data/settings.txt'
+end
+
+local function load_settings()
+    local f = io.open(settings_path(), 'r')
+    if not f then return false end
+    local name, hex
+    for line in f:lines() do
+        local k, v = line:match('^%s*([%w_]+)%s*=%s*(%S+)%s*$')
+        if k == 'color' then hex = v
+        elseif k == 'color_name' then name = v end
+    end
+    f:close()
+    local parsed_name, parsed_hex = parse_color(hex)
+    if not parsed_hex then return false end
+    -- Keep a saved preset name only if it still matches the hex.
+    if name then
+        local n, h = parse_color(name)
+        if h == parsed_hex then parsed_name = n end
+    end
+    if parsed_hex == color_hex and parsed_name == color_name then
+        return false
+    end
+    set_color(parsed_name, parsed_hex)
+    return true
+end
+
+local function save_settings()
+    if windower.create_dir then
+        pcall(windower.create_dir, windower.addon_path .. 'data')
+    end
+    local f = io.open(settings_path(), 'w')
+    if not f then return false end
+    f:write('-- Threshold settings (shared by all clients)\n')
+    f:write('color_name=' .. color_name .. '\n')
+    f:write('color=' .. color_hex .. '\n')
+    f:close()
+    return true
+end
+
+load_settings()
+
 local DOT_TEXTURE = draw:load_texture(windower.addon_path .. 'dot.png')
 local MAX_GRADIENT = 0.9    -- max terrain rise per yalm before flattening
 
@@ -258,6 +346,7 @@ local pending_rebuild = true
 local last_lines, last_dots = 0, 0
 local built_signs = {}   -- rect_id -> depth sign used at build time
 local last_check = 0
+local last_settings_check = 0
 
 local function player_native()
     local me = windower.ffxi.get_mob_by_target('me')
@@ -297,10 +386,10 @@ local function rebuild()
                     -- native (x, y=height, z=north) -> worlddraw (x, y=north, z=height)
                     if DOT_TEXTURE then
                         draw:billboard(d.x, d.z, d.y - HOVER,
-                            DOT_SIZE, DOT_SIZE, DOT_TEXTURE, COLOR)
+                            DOT_SIZE, DOT_SIZE, DOT_TEXTURE, color_value)
                     else
                         draw:pillar(d.x, d.z, d.y - HOVER + DOT_SIZE / 2,
-                            DOT_SIZE, DOT_SIZE, COLOR)
+                            DOT_SIZE, DOT_SIZE, color_value)
                     end
                 end
                 if #dots > 0 then
@@ -310,11 +399,11 @@ local function rebuild()
             elseif entry.shape == 'circle' then
                 local r = math.max(entry.sx or 4, entry.sz or 4) / 2
                 local ground = entry.y + (entry.sy or 2) / 2
-                draw:ring(entry.x, entry.z, ground - HOVER + 0.11, r, 0.22, COLOR)
+                draw:ring(entry.x, entry.z, ground - HOVER + 0.11, r, 0.22, color_value)
                 local pole_h = ovr.pole_height or 0
                 if pole_h > 0 then
                     draw:pillar(entry.x, entry.z, ground - pole_h,
-                        0.12, pole_h, COLOR)
+                        0.12, pole_h, color_value)
                 end
                 last_lines = last_lines + 1
                 last_dots = last_dots + 1
@@ -351,6 +440,15 @@ windower.register_event('prerender', function()
     local now = os.clock()
     if now - last_check < 1.0 then return end
     last_check = now
+    -- Another client may have changed the colour; pick it up live.
+    if now - last_settings_check >= 5.0 then
+        last_settings_check = now
+        local ok, changed = pcall(load_settings)
+        if ok and changed then
+            rebuild()
+            return
+        end
+    end
     local px, pz = player_native()
     if not px then return end
     for _, entry in ipairs(zone_entries(current_zone)) do
@@ -368,7 +466,7 @@ windower.register_event('prerender', function()
     end
 end)
 
-windower.register_event('addon command', function(cmd)
+windower.register_event('addon command', function(cmd, arg)
     cmd = (cmd or ''):lower()
     if cmd == '' or cmd == 'toggle' then
         enabled = not enabled
@@ -382,15 +480,35 @@ windower.register_event('addon command', function(cmd)
         enabled = false
         chat('markers off')
         draw:clear()
+    elseif cmd == 'color' or cmd == 'colour' then
+        if not arg or arg:lower() == 'list' then
+            local names = {}
+            for _, preset in ipairs(COLOR_PRESETS) do
+                names[#names + 1] = preset.name
+            end
+            chat(string.format('color %s (#%s) - choices: %s, or RRGGBB hex',
+                color_name, color_hex, table.concat(names, ' ')))
+        else
+            local name, hex = parse_color(arg)
+            if not hex then
+                chat('unknown color "' .. arg .. '" - //th color lists choices')
+            else
+                set_color(name, hex)
+                local saved = save_settings()
+                rebuild()
+                chat(string.format('color %s (#%s)%s', color_name, color_hex,
+                    saved and '' or ' (could not save settings)'))
+            end
+        end
     elseif cmd == 'redraw' then
         rebuild()
         chat(string.format('redrawn: zone %s, %d lines, %d dots',
             tostring(current_zone), last_lines, last_dots))
     elseif cmd == 'status' then
         local info = windower.ffxi.get_info()
-        chat(string.format('%s, zone %s, %d lines, %d dots, %s',
+        chat(string.format('%s, zone %s, %d lines, %d dots, color %s (#%s), %s',
             enabled and 'on' or 'off', tostring(info and info.zone),
-            last_lines, last_dots, wd.version()))
+            last_lines, last_dots, color_name, color_hex, wd.version()))
         local err = draw:last_error()
         if err then chat('last error: ' .. err) end
     elseif cmd == 'here' then
@@ -405,7 +523,7 @@ windower.register_event('addon command', function(cmd)
             chat('no player position yet')
         end
     elseif cmd == 'help' then
-        chat('//th toggle | on | off | status | redraw | here')
+        chat('//th toggle | on | off | color [name|RRGGBB] | status | redraw | here')
     else
         chat('unknown command - //th help')
     end

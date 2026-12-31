@@ -1,6 +1,6 @@
 # Threshold
 
-Zone-line markers for Windower: a row of small light-red shaded sphere dots
+Zone-line markers for Windower: a row of small shaded sphere dots (light red by default)
 along each zone transition in your current zone, hugging the terrain.
 Depth-tested in the world, so walls hide them and they hold their place as
 the camera moves. Markers only — no labels, signs, ship times or other
@@ -30,11 +30,18 @@ once loaded, like ReShade.
 //th on|off     show / hide markers
 //th status     zone, line and dot counts, library version
 //th redraw     rebuild markers for the current zone
+//th color      show current colour and choices
+//th color <name|RRGGBB>
+                set marker colour: red orange yellow green cyan
+                blue purple pink white, or a hex code like 00FF88
 //th here       test ring + pillar at your feet (checks the DLLs work)
 //th help
 ```
 
-`//threshold` works in place of `//th`.
+`//threshold` works in place of `//th`, and `colour` works in place
+of `color`. The colour choice is saved in `threshold/data/settings.txt`
+and shared by every client — change it on one and the others follow
+within a few seconds, no reload needed.
 
 ## Credits
 

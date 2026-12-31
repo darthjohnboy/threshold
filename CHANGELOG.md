@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.2.1 — 2026-12-30
+
+- Marker colour is now choosable: `//th color` lists the choices,
+  `//th color <name>` picks a preset (red, orange, yellow, green,
+  cyan, blue, purple, pink, white), and `//th color RRGGBB` sets any
+  custom hex colour. The choice is saved in `data/settings.txt`,
+  shared by all clients, and applies immediately.
+
 ## v0.2.0 — 2026-12-30
 
 - Renamed to Threshold. Addon folder/file are now `threshold` /

@@ -39,7 +39,7 @@ once loaded, like ReShade.
 ```
 
 `//threshold` works in place of `//th`, and `colour` works in place
-of `color`. The colour choice is saved in `threshold/data/settings.txt`
+of `color`. The colour choice is saved in `%TEMP%\threshold_settings.txt`
 and shared by every client — change it on one and the others follow
 within a few seconds, no reload needed.
 

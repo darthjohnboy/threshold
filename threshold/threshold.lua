@@ -1,5 +1,5 @@
 --[[
-    Threshold v0.2.1
+    Threshold v0.2.2
 
     Zone-line markers only: a row of small shaded sphere dots along each zone transition
     in the current zone, hugging the terrain. No labels, signs, schedules
@@ -25,7 +25,7 @@
 
 _addon.name = 'threshold'
 _addon.author = 'Bruno'
-_addon.version = '0.2.1'
+_addon.version = '0.2.2'
 _addon.commands = {'threshold', 'th'}
 
 local wd = require('libs.worlddraw')
@@ -38,9 +38,11 @@ local DOT_SIZE    = 0.13    -- round marker diameter
 local HOVER       = 0.35    -- dot centre height above ground
 local MAX_DOTS    = 500     -- per line
 -- Marker colour: dot.png is greyscale, so the tint can be any colour.
--- Presets plus custom RRGGBB hex via //th color; choice is saved in
--- data/settings.txt, shared by every client (others pick it up within
--- a few seconds, no reload needed).
+-- Presets plus custom RRGGBB hex via //th color; choice is saved to
+-- %TEMP%\threshold_settings.txt, shared by every client (others pick
+-- it up within a few seconds, no reload needed). TEMP, not the addon
+-- folder: Windower often lives under Program Files, where the game
+-- cannot create data/settings.txt, which silently broke saving/sync.
 local COLOR_PRESETS = {
     {name = 'red',    hex = 'FF5A5A'},
     {name = 'orange', hex = 'FF9F43'},
@@ -81,11 +83,20 @@ local function set_color(name, hex)
 end
 
 local function settings_path()
+    local temp = os.getenv('TEMP') or os.getenv('TMP')
+    if temp and temp ~= '' then
+        return temp .. '\\threshold_settings.txt'
+    end
+    return windower.addon_path .. 'data/settings.txt'
+end
+
+local function legacy_settings_path()
     return windower.addon_path .. 'data/settings.txt'
 end
 
 local function load_settings()
     local f = io.open(settings_path(), 'r')
+        or io.open(legacy_settings_path(), 'r')
     if not f then return false end
     local name, hex
     for line in f:lines() do
@@ -109,10 +120,13 @@ local function load_settings()
 end
 
 local function save_settings()
-    if windower.create_dir then
-        pcall(windower.create_dir, windower.addon_path .. 'data')
-    end
     local f = io.open(settings_path(), 'w')
+    if not f then
+        if windower.create_dir then
+            pcall(windower.create_dir, windower.addon_path .. 'data')
+        end
+        f = io.open(legacy_settings_path(), 'w')
+    end
     if not f then return false end
     f:write('-- Threshold settings (shared by all clients)\n')
     f:write('color_name=' .. color_name .. '\n')

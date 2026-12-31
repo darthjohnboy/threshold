@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.2.2 — 2026-12-30
+
+- Fix colour not changing/syncing: the choice now saves to
+  `%TEMP%\threshold_settings.txt` instead of `data/settings.txt` in
+  the addon folder. Windower under Program Files often cannot create
+  that file from inside the game, so the save (and cross-client sync)
+  silently failed. Existing `data/settings.txt` is still read as a
+  fallback.
+
 ## v0.2.1 — 2026-12-30
 
 - Marker colour is now choosable: `//th color` lists the choices,

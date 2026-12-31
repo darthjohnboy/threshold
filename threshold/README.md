@@ -26,19 +26,20 @@ once loaded, like ReShade.
 ## Commands
 
 ```
-//th            toggle markers on/off
-//th on|off     show / hide markers
-//th status     zone, line and dot counts, library version
-//th redraw     rebuild markers for the current zone
-//th color      show current colour and choices
-//th color <name|RRGGBB>
-                set marker colour: red orange yellow green cyan
-                blue purple pink white, or a hex code like 00FF88
-//th here       test ring + pillar at your feet (checks the DLLs work)
-//th help
+//threshold            toggle markers on/off
+//threshold on|off     show / hide markers
+//threshold status     zone, line and dot counts, library version
+//threshold redraw     rebuild markers for the current zone
+//threshold color      show current colour and choices
+//threshold color <name|RRGGBB>
+                       set marker colour: red orange yellow green cyan
+                       blue purple pink white, or a hex code like 00FF88
+//threshold here       test ring + pillar at your feet (checks the DLLs work)
+//threshold help
 ```
 
-`//threshold` works in place of `//th`, and `colour` works in place
+`//thr` is the short alias for `//threshold` (`//th` is left to the
+TreasureHunter addon), and `colour` works in place
 of `color`. The colour choice is saved in `%TEMP%\threshold_settings.txt`
 and shared by every client — change it on one and the others follow
 within a few seconds, no reload needed.

@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.2.3 — 2026-12-30
+
+- Command alias changed: `//th` collided with the TreasureHunter
+  addon, so it is gone. Use `//threshold`, or the short alias
+  `//thr` (e.g. `//thr color cyan`).
+
 ## v0.2.2 — 2026-12-30
 
 - Fix colour not changing/syncing: the choice now saves to

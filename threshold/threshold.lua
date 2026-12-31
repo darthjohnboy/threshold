@@ -1,5 +1,5 @@
 --[[
-    Threshold v0.2.2
+    Threshold v0.2.3
 
     Zone-line markers only: a row of small shaded sphere dots along each zone transition
     in the current zone, hugging the terrain. No labels, signs, schedules
@@ -10,23 +10,22 @@
     LICENSE-ZoneLines.txt. Rendering: ffxi_world_draw (Genoxd), 0BSD --
     see LICENSE-worlddraw.txt and libs/.
 
-    Commands:
-        //th            toggle markers on/off
-        //th on|off     show / hide markers
-        //th status     zone, line and dot counts, library version
-        //th redraw     rebuild markers for the current zone
-        //th color      show current colour and choices
-        //th color <name|RRGGBB>
-                        set marker colour (saved, all clients)
-        //th here       test ring + pillar at your feet (DLL check)
-        //th help       this list
-    (//threshold works in place of //th)
+    Commands (//thr is the short alias; //th belongs to TreasureHunter):
+        //threshold            toggle markers on/off
+        //threshold on|off     show / hide markers
+        //threshold status     zone, line and dot counts, library version
+        //threshold redraw     rebuild markers for the current zone
+        //threshold color      show current colour and choices
+        //threshold color <name|RRGGBB>
+                               set marker colour (saved, all clients)
+        //threshold here       test ring + pillar at your feet (DLL check)
+        //threshold help       this list
 ]]
 
 _addon.name = 'threshold'
 _addon.author = 'Bruno'
-_addon.version = '0.2.2'
-_addon.commands = {'threshold', 'th'}
+_addon.version = '0.2.3'
+_addon.commands = {'threshold', 'thr'}
 
 local wd = require('libs.worlddraw')
 local draw = wd.new('threshold')
@@ -38,7 +37,7 @@ local DOT_SIZE    = 0.13    -- round marker diameter
 local HOVER       = 0.35    -- dot centre height above ground
 local MAX_DOTS    = 500     -- per line
 -- Marker colour: dot.png is greyscale, so the tint can be any colour.
--- Presets plus custom RRGGBB hex via //th color; choice is saved to
+-- Presets plus custom RRGGBB hex via //threshold color; choice is saved to
 -- %TEMP%\threshold_settings.txt, shared by every client (others pick
 -- it up within a few seconds, no reload needed). TEMP, not the addon
 -- folder: Windower often lives under Program Files, where the game
@@ -505,7 +504,7 @@ windower.register_event('addon command', function(cmd, arg)
         else
             local name, hex = parse_color(arg)
             if not hex then
-                chat('unknown color "' .. arg .. '" - //th color lists choices')
+                chat('unknown color "' .. arg .. '" - //thr color lists choices')
             else
                 set_color(name, hex)
                 local saved = save_settings()
@@ -532,13 +531,13 @@ windower.register_event('addon command', function(cmd, arg)
             draw:ring(me.x, me.y, me.z, 2.0, 0.25, 0xFFFFAA00)
             draw:pillar(me.x, me.y, me.z, 0.15, 3.0, 0xFF00FFFF)
             draw:commit()
-            chat('test marker at your feet - //th redraw restores markers')
+            chat('test marker at your feet - //thr redraw restores markers')
         else
             chat('no player position yet')
         end
     elseif cmd == 'help' then
-        chat('//th toggle | on | off | color [name|RRGGBB] | status | redraw | here')
+        chat('//threshold (or //thr) toggle | on | off | color [name|RRGGBB] | status | redraw | here')
     else
-        chat('unknown command - //th help')
+        chat('unknown command - //thr help')
     end
 end)

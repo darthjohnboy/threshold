@@ -1,0 +1,4 @@
+# Personal settings / backups never go to GitHub
+*_backup_*
+data/
+*.log

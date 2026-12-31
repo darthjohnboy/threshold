@@ -1,0 +1,48 @@
+# Threshold
+
+Zone-line markers for Windower: a row of small light-red shaded sphere dots
+along each zone transition in your current zone, hugging the terrain.
+Depth-tested in the world, so walls hide them and they hold their place as
+the camera moves. Markers only — no labels, signs, ship times or other
+extras.
+
+846 zone lines across 198 zones are included; there's nothing to set up
+per zone. Markers rebuild on zone change, and if you cross to the other
+side of a line, its dots move to the edge facing you.
+
+## Install
+
+Download the release zip, unzip it, and copy the `threshold` folder into
+`Windower/addons/`, then:
+
+```
+//lua load threshold
+```
+
+The zip includes the two `libs/` DLLs the addon needs to draw in the
+world. They hook Direct3D, and the daemon stays loaded for the session
+once loaded, like ReShade.
+
+## Commands
+
+```
+//th            toggle markers on/off
+//th on|off     show / hide markers
+//th status     zone, line and dot counts, library version
+//th redraw     rebuild markers for the current zone
+//th here       test ring + pillar at your feet (checks the DLLs work)
+//th help
+```
+
+`//threshold` works in place of `//th`.
+
+## Credits
+
+- Zone-line and terrain-height data from
+  [ZoneLines](https://github.com/SQLCommit/ZoneLines) by SQLCommit
+  (Ashita addon), MIT licensed — see `LICENSE-ZoneLines.txt`.
+- World-space rendering by
+  [ffxi_world_draw](https://github.com/Genoxd/ffxi_world_draw) by Genoxd,
+  0BSD licensed — see `LICENSE-worlddraw.txt`.
+- Built by Bruno at Darthjohnboy's direction.
+
